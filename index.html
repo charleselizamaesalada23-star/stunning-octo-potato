@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eurora AI Hub</title>
+    <style>
+        :root {
+            --bg-grad: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --accent: #a855f7;
+            --accent-glow: #c084fc;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-grad);
+            background-size: 400% 400%;
+            animation: smoothBg 15s ease infinite;
+            color: var(--text-main);
+            min-height: 100vh;
+            min-height: -webkit-fill-available; /* mobile browser fix */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        @keyframes smoothBg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- LOADING SCREEN --- */
+        #loader-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #090d16;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+
+        .loader-glow {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(168,85,247,0.4) 0%, transparent 70%);
+            position: absolute;
+            animation: pulseGlow 2s infinite alternate;
+        }
+
+        .loader-spinner {
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(255,255,255,0.05);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+            margin-bottom: 20px;
+        }
+
+        #loader-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(to right, #fff, var(--accent-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes pulseGlow { 0% { transform: scale(0.8); opacity: 0.5; } 100% { transform: scale(1.3); opacity: 1; } }
+
+        /* --- MAIN APP INTERFACE --- */
+        #app-container {
+            width: 100%;
+            max-width: 1400px;
+            height: 92vh;
+            height: -webkit-fill-available;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 1s ease;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            overflow-y: auto;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #fff, var(--accent-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .balance-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .balance-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--accent);
+        }
+
+        .balance-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .balance-value {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #10b981;
+            margin-top: 5px;
+            word-break: break-all;
+        }
+
+        .multiplier-tag {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            background: rgba(168, 85, 247, 0.2);
+            color: var(--accent-glow);
+            padding: 2px 8px;
+            border-radius: 20px;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+
+        .lang-section label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .custom-select {
+            width: 100%;
+            background: #0f172a;
+            color: var(--text-main);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 12px;
+            outline: none;
+            cursor: pointer;
+            transition: border 0.3s;
+        }
+
+        .custom-select:focus {
+            border-color: var(--accent);
+        }
+
+        .capabilities-list {
+            flex-grow: 1;
+        }
+
+        .capabilities-list h3 {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin: 15px 0 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cap-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.05);
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            border-radius: 8px;
+            margin: 3px;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        /* Scrollbar tweaks */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+        /* Main Chat Panel */
+        .chat-container {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            height: 100%;
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            animation: msgFade 0.4s ease forwards;
+        }
+
+        @keyframes msgFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .msg.ai {
+            background: rgba(255,255,255,0.05);
+            border-bottom-left-radius: 4px;
+            align-self: flex-start;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .msg.user {
+            background: linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%);
+            border-bottom-right-radius: 4px;
+            align-self: flex-end;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+        }
+
+        /* Super Cooler Input Area Fixed for Mobile */
+        .chat-input-area {
+            padding: 15px 20px;
+            background: rgba(15, 23, 42, 0.85);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .message-box-wrapper {
+            flex-grow: 1;
+            position: relative;
+        }
+
+        .message-box {
+            width: 100%;
+            background: #0f172a;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 14px 18px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .message-box:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.25);
+        }
+
+        /* Super Cooler Send Button */
+        .btn-send {
+            background: linear-gradient(45deg, var(--accent), #6366f1);
+            border: none;
+            color: white;
+            padding: 14px 22px;
+            border-radius: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+            white-space: nowrap;
+        }
+
+        .btn-send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.6);
+        }
+
+        /* Custom Dynamic Easter-Egg Animation Class Triggered via JS */
+        .super-cooler-active {
+            animation: megaPunch 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: linear-gradient(45deg, #ff007f, #7f00ff, #00f0ff);
+            background-size: 200% 200%;
+            box-shadow: 0 0 30px #ff007f, 0 0 60px #00f0ff;
+        }
+
+        @keyframes megaPunch {
+            0% { transform: scale(1); }
+            30% { transform: scale(0.7) rotate(-10deg); }
+            50% { transform: scale(1.3) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* --- RESPONSIVE MOBILE FIXES --- */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+            }
+            #app-container {
+                grid-template-columns: 1fr;
+                height: 100vh;
+                height: -webkit-fill-available;
+                gap: 0;
+            }
+            /* Hide Sidebar by default on mobile or put it under a toggle. 
+               Para sa compact view, itatago muna natin ang tags at papaliitin ang header ng sidebar */
+            .sidebar {
+                display: none; /* Kung gusto mo i-hide ang sidebar sa phone para focused sa Chat */
+            }
+            .chat-container {
+                border-radius: 0px;
+                height: 100vh;
+                height: -webkit-fill-available;
+            }
+            .chat-input-area {
+                padding: 12px 15px;
+                background: #0b0f19; /* Solid darker color sa mobile input para lutang */
+            }
+            .message-box {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+            .btn-send {
+                padding: 12px 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ANIMATED LOADING SCREEN (0% - 200%) -->
+    <div id="loader-screen">
+        <div class="loader-glow"></div>
+        <div class="loader-spinner"></div>
+        <div id="loader-text">0%</div>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <div id="app-container">
+        <!-- SIDEBAR (Autohide sa Mobile para lumitaw ang Chat Box) -->
+        <aside class="sidebar">
+            <div class="brand">
+                <h1>Eurora AI Hub</h1>
+                <p style="font-size: 0.8rem; color: var(--text-muted)">Next-Gen Knowledge Matrix</p>
+            </div>
+
+            <!-- CENTS BALANCE CARD -->
+            <div class="balance-card">
+                <div class="balance-label">Cents Balance (€)</div>
+                <div class="balance-value" id="balance-display">100 Duodecillion</div>
+                <div class="multiplier-tag">Multiplier: 1.5x</div>
+            </div>
+
+            <!-- LANGUAGE SELECTOR -->
+            <div class="lang-section">
+                <label for="lang-select">🌐 Matrix Language</label>
+                <select id="lang-select" class="custom-select">
+                    <option value="arabic">Arabic</option>
+                    <option value="chinese">Chinese</option>
+                    <option value="english" selected>English</option>
+                    <option value="filipino">Filipino</option>
+                    <option value="french">French</option>
+                    <option value="german">German</option>
+                    <option value="greek">Greek</option>
+                    <option value="hindi">Hindi</option>
+                    <option value="indonesian">Indonesian</option>
+                    <option value="italian">Italian</option>
+                    <option value="japanese">Japanese</option>
+                    <option value="korean">Korean</option>
+                    <option value="latin">Latin</option>
+                    <option value="malay">Malay</option>
+                    <option value="portuguese">Portuguese</option>
+                    <option value="russian">Russian</option>
+                    <option value="spanish">Spanish</option>
+                    <option value="thai">Thai</option>
+                    <option value="turkish">Turkish</option>
+                    <option value="vietnamese">Vietnamese</option>
+                </select>
+            </div>
+
+            <!-- SCROLLABLE FEATURES LOG -->
+            <div class="capabilities-list">
+                <h3>📚 School Subjects</h3>
+                <span class="cap-tag">Math</span><span class="cap-tag">Science</span><span class="cap-tag">Programming</span><span class="cap-tag">Research</span>
+                
+                <h3>🧠 Knowledge Areas</h3>
+                <span class="cap-tag">World Facts</span><span class="cap-tag">Space</span><span class="cap-tag">AI</span>
+                
+                <h3>💻 Tech Stack</h3>
+                <span class="cap-tag">HTML5</span><span class="cap-tag">JavaScript</span><span class="cap-tag">Python</span>
+            </div>
+        </aside>
+
+        <!-- CHAT INTERFACE -->
+        <main class="chat-container">
+            <div class="chat-header">
+                <div class="status-dot"></div>
+                <div>
+                    <h2 style="font-size: 1.1rem;">Eurora Engine v4.0</h2>
+                    <p style="font-size: 0.75rem; color: #10b981;">Connected to ChatGPT API</p>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chat-box">
+                <div class="msg ai">
+                    Hello! I am Eurora AI. I can explain any school subject, knowledge framework, technology framework, game logic, or dynamic content creation you require. 
+                    <br><br>
+                    <small style="color: var(--text-muted);">*Note: Each prompt queries the matrix and costs 200,000 cents from your Duodecillion balance.*</small>
+                </div>
+            </div>
+
+            <!-- INPUT BAR (Laging nakalutang o nakadikit sa ibaba) -->
+            <div class="chat-input-area">
+                <div class="message-box-wrapper">
+                    <input type="text" id="msg-input" class="message-box" placeholder="Ask anything..." autocomplete="off">
+                </div>
+                <button id="btn-send" class="btn-send">
+                    <span>Send</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- DUODECILLION ENGINE SETUP ---
+        let baseBalance = 100n * 10n**39n; 
+        const costPerMessage = 200000n;
+        const multiplier = 1.5;
+
+        function updateBalanceDisplay() {
+            const displayEl = document.getElementById('balance-display');
+            let str = baseBalance.toString();
+            if(str.length > 21) {
+                displayEl.innerHTML = `€ ${(Number(baseBalance) / 1e39).toFixed(2)} Duodecillion`;
+                displayEl.title = "Exact cents value: € " + str;
+            } else {
+                displayEl.innerText = "€ " + str;
+            }
+        }
+
+        // --- ANIMATED LOADING SCREEN (0% to 200%) ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const loaderText = document.getElementById('loader-text');
+            const loaderScreen = document.getElementById('loader-screen');
+            const appContainer = document.getElementById('app-container');
+            
+            let count = 0;
+            const target = 200;
+            const duration = 2000; 
+            const intervalTime = Math.floor(duration / target);
+
+            const counter = setInterval(() => {
+                count++;
+                loaderText.innerText = count + "%";
+                
+                if (count >= 100) {
+                    loaderText.style.color = "var(--accent-glow)";
+                }
+
+                if (count >= target) {
+                    clearInterval(counter);
+                    loaderScreen.style.opacity = '0';
+                    setTimeout(() => {
+                        loaderScreen.style.display = 'none';
+                    }, 800);
+                    appContainer.style.opacity = '1';
+                    appContainer.style.transform = 'translateY(0)';
+                }
+            }, intervalTime);
+            
+            updateBalanceDisplay();
+        });
+
+        // --- CHAT INTERACTION & SPECIAL ANIMATION ENGINE ---
+        const msgInput = document.getElementById('msg-input');
+        const btnSend = document.getElementById('btn-send');
+        const chatBox = document.getElementById('chat-box');
+
+        function handleSend() {
+            const queryText = msgInput.value.trim();
+            if (!queryText) return;
+
+            // Trigger super cool animation kapag sinulat ay "hi"
+            if (queryText.toLowerCase() === 'hi') {
+                btnSend.classList.add('super-cooler-active');
+                setTimeout(() => {
+                    btnSend.classList.remove('super-cooler-active');
+                }, 700);
+            }
+
+            // Bawasan ang 200,000 sa balance
+            baseBalance -= costPerMessage;
+            updateBalanceDisplay();
+
+            // Ipakita ang message ng User
+            appendMessage(queryText, 'user');
+            msgInput.value = '';
+
+            // Sumagot ang AI pagkatapos ng kaunting delay
+            setTimeout(() => {
+                let reply = `Processed under efficiency multiplier rating of ${multiplier}x. Sige, ano ang gusto mong ipaliwanag ko tungkol sa subject na ito?`;
+                
+                if(queryText.toLowerCase().includes('math')) {
+                    reply = "🧠 **Eurora Math Module**: Mathematical analysis loaded! Gagamit tayo ng algebraic o calculus solutions para mas madali mo itong maintindihan.";
+                } else if(queryText.toLowerCase() === 'hi') {
+                    reply = "✨ Hello! Eurora AI Engine is ready. Tanungin mo ako tungkol sa kahit anong subject sa school, programming, o trivia!";
+                }
+
+                appendMessage(reply, 'ai');
+            }, 800);
+        }
+
+        function appendMessage(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('msg', sender);
+            msgDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        btnSend.addEventListener('click', handleSend);
+        msgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleSend();
+        });
+    </script>
+</body>
+</html>
+Message(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('msg', sender);
+            msgDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>'); // Basic bold markdown translator
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        btnSend.addEventListener('click', handleSend);
+        msgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleSend();
+        });
+    </script>
+</body>
+</html>
